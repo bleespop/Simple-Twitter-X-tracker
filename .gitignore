@@ -205,3 +205,12 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Simple Twitter Tracker local files
+.DS_Store
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+!data/.gitkeep
+reports/*.html
+!reports/.gitkeep
