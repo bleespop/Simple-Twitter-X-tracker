@@ -4,7 +4,7 @@ Track the newest accounts followed by a list of X/Twitter handles, filter out la
 
 This is a very simple small standalone version of my more detailed X tracker meant for GitHub and public use. It does not include Telegram, dashboards, old reports, logs, automatic list cleanup, community/list tracking, sequential tracking.
 
-You can join my telegram channel below. There I manually go through more detailed findings and find time worthy projects, which are sent straight to the channel for easy look up.
+You can join my telegram channel below. There I manually go through more detailed findings of my own bot and send them straight to the Telegram channel.
 https://t.me/twitter_X_tracker
 
 This project does not use the official Twitter/X API as that is too expensive. It uses https://twitterapi.io/ which offers a cheaper and simpler endpoint. Referral: 
