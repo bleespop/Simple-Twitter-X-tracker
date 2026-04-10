@@ -46,12 +46,6 @@ Blank lines and lines starting with `#` are ignored.
 
 Open the folder in your terminal, run `python tracker.py`, then open `reports/latest.html`.
 
-## Test Before Uploading
-
-Run `pytest`.
-
-The tests use fake Twitter and AI responses. They do not need API keys, do not call live APIs, and write only temporary test databases and reports.
-
 ## Settings
 
 These defaults are in `.env.example`:
