@@ -7,12 +7,12 @@ This is a very simple small standalone version of my more detailed X tracker mea
 You can join my telegram channel below. There I manually go through more detailed findings of my own bot and send them straight to the Telegram channel.
 https://t.me/twitter_X_tracker
 
-This project does not use the official Twitter/X API as that is too expensive. It uses https://twitterapi.io/ which offers a cheaper and simpler endpoint. Referral: 
+TwitterAPI.io has discontinued its service. To fetch followings, set a separate `BLIPBIRD_API_KEY`. The tracker never sends the legacy `TWITTER_API_KEY` to Blipbird.
 
 ## What It Does
 
 1. Reads handles from `handles.txt`.
-2. Uses `api.twitterapi.io` to fetch up to 20 followings for each handle.
+2. Reads the first page of followings for each handle (up to 20 accounts processed by default).
 3. Keeps accounts with 5,000 followers or fewer by default.
 4. Stores seen followings in a small SQLite database at `data/tracker.sqlite3`.
 5. Sends only newly seen accounts to the AI provider you choose.
@@ -26,7 +26,7 @@ Use Python 3.10 or newer.
 
 Install the packages from `requirements.txt`.
 
-Copy `.env.example` to `.env`, then add your `TWITTER_API_KEY`.
+Copy `.env.example` to `.env`, then add your `BLIPBIRD_API_KEY` for paid lookups. Unset it to return to the legacy configuration.
 
 Choose one AI provider in `.env`:
 
@@ -52,7 +52,7 @@ Open the folder in your terminal, run `python tracker.py`, then open `reports/la
 
 These defaults are in `.env.example`:
 
-`FOLLOWINGS_LIMIT=20` means the script asks for up to 20 followings per source handle. If you run this almost daily, no reason to change this. Most accounts do not follow over 20 a day.
+`FOLLOWINGS_LIMIT=20` limits processing to the first 20 accounts before follower filtering. Blipbird ignores `pageSize` and charges for the returned page, even if you process fewer accounts. The tracker makes one attempt per handle and does not fetch additional pages.
 
 `MAX_FOLLOWERS=5000` means accounts with more than 5,000 followers are skipped before AI classification. Easy way to filter out big accounts that might not have good opportunities to be early. Purely optional.
 
