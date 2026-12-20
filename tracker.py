@@ -46,6 +46,7 @@ class Settings:
     db_path: Path = DEFAULT_DB_PATH
     handles_path: Path = DEFAULT_HANDLES_PATH
     report_path: Path = DEFAULT_REPORT_PATH
+    blipbird_api_key: str = ""
 
 
 def read_int_env(
@@ -92,8 +93,9 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
         raise RuntimeError(f"AI_PROVIDER must be one of: {valid}.")
 
     twitter_api_key = env.get("TWITTER_API_KEY", "").strip()
-    if not twitter_api_key:
-        raise RuntimeError("Missing TWITTER_API_KEY.")
+    blipbird_api_key = env.get("BLIPBIRD_API_KEY", "").strip()
+    if not (twitter_api_key or blipbird_api_key):
+        raise RuntimeError("Missing BLIPBIRD_API_KEY or TWITTER_API_KEY.")
 
     provider_key_names = {
         "gemini": ("GEMINI_API_KEY", "GOOGLE_API_KEY"),
@@ -111,6 +113,7 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
 
     return Settings(
         twitter_api_key=twitter_api_key,
+        blipbird_api_key=blipbird_api_key,
         ai_provider=provider,
         ai_api_key=ai_api_key,
         ai_model=env.get("AI_MODEL", DEFAULT_MODELS[provider]).strip()
@@ -207,26 +210,42 @@ def fetch_twitter_followings(
     settings: Settings,
     max_retries: int = 4,
 ) -> list[dict[str, Any]]:
+    url = TWITTER_FOLLOWINGS_URL
+    params: dict[str, str | int] = {"userName": source_username}
+    if settings.blipbird_api_key:
+        url = "https://api.blipbird.com/twitter/user/followings"
+        # One paid page. The endpoint ignores pageSize, so cap locally below.
+        max_retries = 1
+    else:
+        params["pageSize"] = settings.followings_limit
     headers = {
-        "X-API-Key": settings.twitter_api_key,
+        "X-API-Key": settings.blipbird_api_key or settings.twitter_api_key,
         "User-Agent": "simple-twitter-tracker/1.0",
         "Accept": "application/json",
     }
-    params = {"userName": source_username, "pageSize": settings.followings_limit}
 
     for attempt in range(max_retries):
         try:
             response = requests.get(
-                TWITTER_FOLLOWINGS_URL,
+                url,
                 headers=headers,
                 params=params,
                 timeout=30,
+                allow_redirects=False,
             )
             response.raise_for_status()
+            if response.status_code != 200:
+                raise RuntimeError(f"Twitter API returned HTTP {response.status_code}")
             payload = response.json()
-            followings = payload.get("followings", [])
+            if not isinstance(payload, dict) or payload.get("status") == "error":
+                raise RuntimeError(f"Twitter API error for @{source_username}")
+            followings = payload.get("followings")
             if not isinstance(followings, list):
-                return []
+                raise RuntimeError(f"Missing Twitter followings for @{source_username}")
+            if settings.blipbird_api_key:
+                followings = followings[:settings.followings_limit]
+            if not all(isinstance(user, Mapping) for user in followings):
+                raise RuntimeError(f"Invalid Twitter followings for @{source_username}")
             return filter_by_followers(followings, settings.max_followers)
         except requests.exceptions.HTTPError as exc:
             status_code = exc.response.status_code if exc.response else None
